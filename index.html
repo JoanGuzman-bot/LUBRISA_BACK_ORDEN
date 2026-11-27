@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Back Order Unificado - Guayaquil</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --navy: #1B365D;
+      --navy-dark: #11243f;
+      --accent: #2563EB;
+      --bg: #F4F7FA;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    /* Pantalla de Login */
+    #login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+    }
+    .login-box {
+      background: var(--card);
+      width: 100%;
+      max-width: 380px;
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .login-box h2 { margin: 0 0 6px; color: var(--navy); font-size: 22px; }
+    .login-box p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .form-group input {
+      width: 100%; padding: 10px 12px; border: 1px solid #CBD5E1;
+      border-radius: 8px; font-size: 14px;
+    }
+    .btn-primary {
+      width: 100%; padding: 11px; background: var(--navy); color: #fff;
+      border: none; border-radius: 8px; font-size: 15px; font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--navy-dark); }
+    .error-msg { color: #DC2626; font-size: 13px; margin-top: 10px; display: none; }
+
+    /* Dashboard */
+    #dashboard-screen { display: none; }
+    header {
+      background: var(--navy); color: #fff; padding: 16px 24px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header span { font-size: 13px; opacity: 0.85; }
+    .btn-logout {
+      background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+      padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .container { max-width: 1280px; margin: 24px auto; padding: 0 20px; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; border-left: 4px solid var(--navy);
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .kpi .value { font-size: 24px; font-weight: 700; color: var(--navy); margin-top: 6px; }
+    .filters {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px;
+    }
+    .filters input, .filters select {
+      padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; min-width: 220px;
+    }
+    .charts {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px; margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; margin-bottom: 20px;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 14px; border: 1px solid var(--border); background: #fff;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: var(--navy); color: #fff; padding: 10px; text-align: left;
+      position: sticky; top: 0;
+    }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    tr:nth-child(even) td { background: #F8FAFC; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+
+  <!-- PANTALLA DE INICIO DE SESIÓN -->
+  <div id="login-screen">
+    <form class="login-box" onsubmit="iniciarSesion(event)">
+      <h2>Back Order Bodega</h2>
+      <p>Ingresa tu usuario y contraseña para ver el reporte diario</p>
+      <div class="form-group">
+        <label for="usuario">Usuario</label>
+        <input type="text" id="usuario" required placeholder="Ej: admin" />
+      </div>
+      <div class="form-group">
+        <label for="contrasena">Contraseña</label>
+        <input type="password" id="contrasena" required placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn-primary">Entrar al Dashboard</button>
+      <div id="login-error" class="error-msg">Usuario o contraseña incorrectos.</div>
+    </form>
+  </div>
+
+  <!-- DASHBOARD PRINCIPAL -->
+  <div id="dashboard-screen">
+    <header>
+      <div>
+        <h1>REPORTE UNIFICADO DE BACK ORDER - BODEGA GUAYAQUIL</h1>
+        <span id="meta-corte">Cargando fecha de corte...</span>
+      </div>
+      <button class="btn-logout" onclick="cerrarSesion()">Cerrar sesión</button>
+    </header>
+
+    <div class="container">
+      <div class="kpis" id="kpi-container"></div>
+
+      <div class="filters">
+        <input type="text" id="buscar-texto" placeholder="Buscar por código, producto o cliente..." oninput="renderTablas()" />
+        <select id="filtro-cliente" onchange="renderTablas()">
+          <option value="">Todos los clientes</option>
+        </select>
+      </div>
+
+      <div class="charts">
+        <div class="card"><canvas id="chartProductos"></canvas></div>
+        <div class="card"><canvas id="chartClientes"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="cambiarTab('unificados', this)">Faltantes Unificados</button>
+          <button class="tab-btn" onclick="cambiarTab('clientes', this)">Resumen por Cliente</button>
+          <button class="tab-btn" onclick="cambiarTab('detalle', this)">Detalle por Órden</button>
+          <button class="tab-btn" onclick="cambiarTab('catalogo', this)">Catálogo Unificado</button>
+        </div>
+        <div class="table-wrap" id="tabla-contenedor"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // CONFIGURA AQUÍ TU USUARIO Y CONTRASEÑA
+    const USUARIO_VALIDO = "admin";
+    const CONTRASENA_VALIDA = "1234";
+
+    let datos = null;
+    let tabActual = "unificados";
+    let chartProd = null;
+    let chartCli = null;
+
+    function iniciarSesion(e) {
+      e.preventDefault();
+      const u = document.getElementById("usuario").value.trim();
+      const p = document.getElementById("contrasena").value;
+      if (u === USUARIO_VALIDO && p === CONTRASENA_VALIDA) {
+        sessionStorage.setItem("bo_auth", "1");
+        document.getElementById("login-error").style.display = "none";
+        mostrarDashboard();
+      } else {
+        document.getElementById("login-error").style.display = "block";
+      }
+    }
+
+    function cerrarSesion() {
+      sessionStorage.removeItem("bo_auth");
+      document.getElementById("dashboard-screen").style.display = "none";
+      document.getElementById("login-screen").style.display = "flex";
+    }
+
+    async function mostrarDashboard() {
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("dashboard-screen").style.display = "block";
+      if (!datos) {
+        const resp = await fetch("backorder_data.json?t=" + Date.now());
+        datos = await resp.json();
+        document.getElementById("meta-corte").textContent =
+          `Corte: ${datos.corte} | Bodega: ${datos.bodega}`;
+        poblarFiltros();
+        renderKPIs();
+        renderGraficos();
+      }
+      renderTablas();
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function renderKPIs() {
+      const k = datos.kpis;
+      const items = [
+        ["Órdenes Evaluadas", k.ordenes_evaluadas],
+        ["Registros Evaluados", k.registros_evaluados],
+        ["Productos con Faltante", k.productos_faltantes],
+        ["Cajas Pedidas (Faltantes)", fmtNum(k.cajas_pedidas_faltantes)],
+        ["Stock Disponible", fmtNum(k.stock_disponible_faltantes)],
+        ["Diferencia Faltante Total", fmtNum(k.diferencia_acumulada)]
+      ];
+      document.getElementById("kpi-container").innerHTML = items
+        .map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div></div>`)
+        .join("");
+    }
+
+    function poblarFiltros() {
+      const sel = document.getElementById("filtro-cliente");
+      const clientes = [...new Set(datos.clientes.map(c => c.Nombre))];
+      clientes.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderGraficos() {
+      const topProd = datos.faltantes_unificados.slice(0, 10);
+      const topCli = datos.clientes.slice(0, 10);
+
+      if (chartProd) chartProd.destroy();
+      chartProd = new Chart(document.getElementById("chartProductos"), {
+        type: "bar",
+        data: {
+          labels: topProd.map(x => x["Código"]),
+          datasets: [{
+            label: "Top 10 Faltantes por Producto",
+            data: topProd.map(x => x.diferencia),
+            backgroundColor: "#1B365D"
+          }]
+        },
+        options: { responsive: true }
+      });
+
+      if (chartCli) chartCli.destroy();
+      chartCli = new Chart(document.getElementById("chartClientes"), {
+        type: "bar",
+        data: {
+          labels: topCli.map(x => x.Nombre.slice(0, 22)),
+          datasets: [{
+            label: "Top 10 Faltantes por Cliente",
+            data: topCli.map(x => x.diferencia),
+            backgroundColor: "#2563EB"
+          }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    function cambiarTab(tab, btn) {
+      tabActual = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTablas();
+    }
+
+    function renderTablas() {
+      const q = document.getElementById("buscar-texto").value.toLowerCase().trim();
+      const cliSel = document.getElementById("filtro-cliente").value;
+      const cont = document.getElementById("tabla-contenedor");
+
+      if (tabActual === "unificados") {
+        const rows = datos.faltantes_unificados.filter(r =>
+          !q || (r["Código"] + " " + r["Descripción"]).toLowerCase().includes(q)
+        );
+        cont.innerHTML = `<table><thead><tr>
+          <th>Código</th><th>Descripción</th><th>Órdenes</th>
+          <th class="num">Cant. Pedida</th><th class="num">Cajas Pedidas</th>
+          <th class="num">Stock</th><th class="num">Faltante</th>
+        </tr></thead><tbody>${rows.map(r => `<tr>
+          <td>${r["Código"]}</td><td>${r["Descripción"]}</td><td>${r.ordenes}</td>
+          <td class="num">${fmtNum(r.cantidad)}</td><td class="num">${fmtNum(r.cajas)}</td>
+          <td class="num">${fmtNum(r.stock)}</td><td class="num"><strong>${fmtNum(r.diferencia)}</strong></td>
+        </tr>`).join("")}</tbody></table>`;
+      } else if (tabActual === "clientes") {
+        const rows = datos.clientes.filter(r =>
+          (!cliSel || r.Nombre === cliSel) && (!q || r.Nombre.toLowerCase().includes(q))
+        );
+        cont.innerHTML = `<table><thead><tr>
+          <th>Cliente</th><th>Órdenes</th><th class="num">Cajas Pedidas</th>
+          <th class="num">Stock</th><th class="num">Faltante</th>
+        </tr></thead><tbody>${rows.map(r => `<tr>
+          <td>${r.Nombre}</td><td>${r.ordenes}</td><td class="num">${fmtNum(r.cajas)}</td>
+          <td class="num">${fmtNum(r.stock)}</td><td class="num"><strong>${fmtNum(r.diferencia)}</strong></td>
+        </tr>`).join("")}</tbody></table>`;
+      } else if (tabActual === "detalle") {
+        const rows = datos.detalle_ordenes.filter(r =>
+          (!cliSel || r.Nombre === cliSel) &&
+          (!q || (r["Número"] + " " + r.Nombre + " " + r["Código"] + " " + r["Descripción"]).toLowerCase().includes(q))
+        );
+        cont.innerHTML = `<table><thead><tr>
+          <th>N° Doc</th><th>Cliente</th><th>Fecha</th><th>Código</th><th>Descripción</th>
+          <th class="num">Cant.</th><th class="num">Cajas</th><th class="num">Stock</th><th class="num">Faltante</th>
+        </tr></thead><tbody>${rows.map(r => `<tr>
+          <td>${r["Número"]}</td><td>${r.Nombre}</td><td>${r["Fecha Ingreso"]}</td>
+          <td>${r["Código"]}</td><td>${r["Descripción"]}</td>
+          <td class="num">${fmtNum(r["Cant."])}</td><td class="num">${fmtNum(r.Cajas)}</td>
+          <td class="num">${fmtNum(r.Stock_Cajas)}</td><td class="num"><strong>${fmtNum(r.Diferencia)}</strong></td>
+        </tr>`).join("")}</tbody></table>`;
+      } else {
+        const rows = datos.catalogo_unificado.filter(r =>
+          !q || (r["Código"] + " " + r["Descripción"]).toLowerCase().includes(q)
+        );
+        cont.innerHTML = `<table><thead><tr>
+          <th>Código</th><th>Descripción</th><th>Órdenes</th>
+          <th class="num">Cant. Total</th><th class="num">Cajas Total</th>
+          <th class="num">Stock</th><th class="num">Diferencia</th>
+        </tr></thead><tbody>${rows.map(r => `<tr>
+          <td>${r["Código"]}</td><td>${r["Descripción"]}</td><td>${r.ordenes}</td>
+          <td class="num">${fmtNum(r.cantidad)}</td><td class="num">${fmtNum(r.cajas)}</td>
+          <td class="num">${fmtNum(r.stock)}</td><td class="num">${fmtNum(r.diferencia)}</td>
+        </tr>`).join("")}</tbody></table>`;
+      }
+    }
+
+    if (sessionStorage.getItem("bo_auth") === "1") {
+      mostrarDashboard();
+    }
+  </script>
+</body>
+</html>
